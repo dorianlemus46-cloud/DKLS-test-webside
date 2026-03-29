@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RIVEN — Forged for the Fight</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            riven: {
+              black: '#0a0a0a',
+              surface: '#111111',
+              elevated: '#1a1a1a',
+              float: '#222222',
+              red: '#c41e1e',
+              redLight: '#e63946',
+              redDark: '#8b1515',
+              redGlow: 'rgba(196, 30, 30, 0.3)',
+              text: '#f5f5f5',
+              muted: '#8a8a8a',
+              subtle: '#3a3a3a',
+            }
+          },
+          fontFamily: {
+            display: ['"Bebas Neue"', 'sans-serif'],
+            body: ['"Barlow"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Barlow', sans-serif;
+      background: #0a0a0a;
+      color: #f5f5f5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Grain texture overlay */
+    .grain::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 128px 128px;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #0a0a0a; }
+    ::-webkit-scrollbar-thumb { background: #c41e1e; border-radius: 3px; }
+
+    /* Selection */
+    ::selection { background: rgba(196, 30, 30, 0.4); color: #f5f5f5; }
+
+    /* Nav */
+    .nav-link {
+      position: relative;
+      transition: color 0.3s ease;
+    }
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 0;
+      height: 1px;
+      background: #c41e1e;
+      transition: width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .nav-link:hover { color: #e63946; }
+    .nav-link:hover::after { width: 100%; }
+    .nav-link:focus-visible {
+      outline: 2px solid #e63946;
+      outline-offset: 4px;
+    }
+
+    /* Label */
+    .label-sm {
+      font-family: 'Barlow', sans-serif;
+      font-size: 0.6875rem;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #8a8a8a;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+    }
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 50%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(196, 30, 30, 0.35), 0 2px 8px rgba(196, 30, 30, 0.2);
+    }
+    .btn-primary:hover::before { opacity: 1; }
+    .btn-primary:focus-visible { outline: 2px solid #e63946; outline-offset: 3px; }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-ghost {
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s ease, border-color 0.3s ease;
+    }
+    .btn-ghost:hover {
+      transform: translateY(-2px);
+      background: rgba(196, 30, 30, 0.08);
+      border-color: #c41e1e;
+    }
+    .btn-ghost:focus-visible { outline: 2px solid #e63946; outline-offset: 3px; }
+    .btn-ghost:active { transform: translateY(0); }
+
+    /* Dividers */
+    .divider-glow {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(196, 30, 30, 0.3), transparent);
+    }
+    .divider-subtle {
+      height: 1px;
+      background: rgba(255,255,255,0.06);
+    }
+
+    /* Image overlay system */
+    .img-overlay { position: relative; overflow: hidden; background: #1a1a1a; }
+    .img-overlay::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(10,10,10,0.6) 0%, transparent 50%);
+      pointer-events: none;
+    }
+    .img-overlay .color-layer {
+      position: absolute;
+      inset: 0;
+      background: rgba(196, 30, 30, 0.04);
+      mix-blend-mode: multiply;
+      pointer-events: none;
+    }
+
+    /* Product card */
+    .product-card {
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .product-card:hover { transform: translateY(-6px); }
+    .product-card:hover .product-img { transform: scale(1.04); }
+    .product-card:active { transform: translateY(-3px); }
+    .product-card:focus-visible { outline: 2px solid #e63946; outline-offset: 4px; }
+
+    /* Section spacing */
+    .section-pad { padding-left: 1.5rem; padding-right: 1.5rem; }
+    @media (min-width: 768px) { .section-pad { padding-left: 2.5rem; padding-right: 2.5rem; } }
+    @media (min-width: 1280px) { .section-pad { padding-left: 4rem; padding-right: 4rem; } }
+
+    /* Reveal animations */
+    .reveal { opacity: 0; transform: translateY(30px); }
+    .reveal-scale { opacity: 0; transform: scale(0.95); }
+
+    /* Mobile menu */
+    .mobile-menu {
+      transform: translateX(100%);
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .mobile-menu.open { transform: translateX(0); }
+
+    /* Footer link */
+    .footer-link { transition: color 0.3s ease; }
+    .footer-link:hover { color: #e63946; }
+    .footer-link:focus-visible { outline: 2px solid #e63946; outline-offset: 4px; }
+
+    /* Product badge */
+    .badge-new {
+      background: #c41e1e;
+      box-shadow: 0 2px 12px rgba(196, 30, 30, 0.4);
+    }
+
+    /* Testimonial columns scroll */
+    @keyframes scrollUp {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-50%); }
+    }
+    .testimonial-col {
+      animation: scrollUp var(--scroll-duration, 20s) linear infinite;
+    }
+    .testimonial-col:hover { animation-play-state: paused; }
+
+    .testimonial-card {
+      background: #141414;
+      border: 1px solid rgba(255,255,255,0.06);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.3), 0 0 0 1px rgba(196, 30, 30, 0.03);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .testimonial-card:hover {
+      border-color: rgba(196, 30, 30, 0.2);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4), 0 0 0 1px rgba(196, 30, 30, 0.1);
+    }
+
+    /* Discipline badge */
+    .discipline-badge {
+      background: rgba(196, 30, 30, 0.1);
+      color: #e63946;
+      border: 1px solid rgba(196, 30, 30, 0.15);
+    }
+  </style>
+</head>
+<body class="grain">
+
+  <!-- ═══════════ NAVIGATION ═══════════ -->
+  <nav id="navbar" class="fixed top-0 left-0 w-full z-50" style="background: rgba(10,10,10,0.85); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);">
+    <div class="section-pad">
+      <div class="flex items-center justify-between h-16 border-b border-white/[0.05]">
+        <a href="#" class="flex items-center" aria-label="RIVEN home">
+          <img src="componentes_marca/logoriven.png" alt="RIVEN" class="h-8 w-auto" />
+        </a>
+        <div class="hidden md:flex items-center gap-10">
+          <a href="#inicio" class="nav-link label-sm">Inicio</a>
+          <a href="#coleccion" class="nav-link label-sm">Colección</a>
+          <a href="#catalogo" class="nav-link label-sm">Catálogo</a>
+          <a href="#nosotros" class="nav-link label-sm">Nosotros</a>
+        </div>
+        <div class="flex items-center gap-4">
+          <a href="#catalogo" class="hidden md:inline-flex btn-primary bg-riven-red text-white font-body font-semibold text-xs tracking-[0.12em] uppercase px-6 py-2.5 rounded">Tienda</a>
+          <button id="menuToggle" class="md:hidden text-riven-text p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-riven-red rounded" aria-label="Abrir menú">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Mobile menu -->
+  <div id="mobileMenu" class="mobile-menu fixed inset-y-0 right-0 w-72 bg-riven-surface z-[60] flex flex-col p-8 md:hidden" style="box-shadow: -8px 0 32px rgba(0,0,0,0.5);">
+    <button id="menuClose" class="self-end text-riven-muted p-2 mb-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-riven-red rounded" aria-label="Cerrar menú">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+    <a href="#inicio" class="mobile-link font-display text-2xl tracking-wider text-riven-text mb-6 hover:text-riven-red transition-colors duration-300">INICIO</a>
+    <a href="#coleccion" class="mobile-link font-display text-2xl tracking-wider text-riven-text mb-6 hover:text-riven-red transition-colors duration-300">COLECCIÓN</a>
+    <a href="#catalogo" class="mobile-link font-display text-2xl tracking-wider text-riven-text mb-6 hover:text-riven-red transition-colors duration-300">CATÁLOGO</a>
+    <a href="#nosotros" class="mobile-link font-display text-2xl tracking-wider text-riven-text mb-6 hover:text-riven-red transition-colors duration-300">NOSOTROS</a>
+    <div class="mt-auto">
+      <a href="#catalogo" class="btn-primary block text-center bg-riven-red text-white font-body font-semibold text-xs tracking-wider uppercase px-6 py-3 rounded">Tienda</a>
+    </div>
+  </div>
+  <div id="menuOverlay" class="fixed inset-0 bg-black/60 z-[55] hidden md:hidden"></div>
+
+
+  <!-- ═══════════ HERO WITH LIGHTNING ═══════════ -->
+  <section id="inicio" class="relative min-h-screen flex items-center justify-center overflow-hidden">
+    <!-- Lightning WebGL Canvas -->
+    <canvas id="lightningCanvas" class="absolute inset-0 w-full h-full" style="z-index: 0;"></canvas>
+
+    <!-- Dark sphere / glow behind content -->
+    <div class="absolute top-[55%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] rounded-full" style="z-index: 1; background: radial-gradient(circle at 30% 40%, rgba(196, 30, 30, 0.08) 0%, transparent 60%);"></div>
+
+    <!-- Edge fades -->
+    <div class="absolute inset-x-0 top-0 h-32" style="z-index: 2; background: linear-gradient(to bottom, #0a0a0a, transparent);"></div>
+    <div class="absolute inset-x-0 bottom-0 h-48" style="z-index: 2; background: linear-gradient(to top, #0a0a0a, transparent);"></div>
+    <div class="absolute inset-y-0 left-0 w-32" style="z-index: 2; background: linear-gradient(to right, #0a0a0a, transparent);"></div>
+    <div class="absolute inset-y-0 right-0 w-32" style="z-index: 2; background: linear-gradient(to left, #0a0a0a, transparent);"></div>
+
+    <!-- Radial vignette -->
+    <div class="absolute inset-0" style="z-index: 2; background: radial-gradient(ellipse at center, transparent 30%, rgba(10,10,10,0.6) 70%, rgba(10,10,10,0.95) 100%);"></div>
+
+    <!-- Hero content -->
+    <div class="relative text-center section-pad" style="z-index: 10;">
+      <img src="componentes_marca/logoriven.png" alt="RIVEN" class="h-14 md:h-20 w-auto mx-auto mb-8 hero-logo" />
+
+      <p class="label-sm text-riven-red mb-5 tracking-[0.25em] hero-sub">Equipamiento de Combate</p>
+
+      <h1 class="font-display text-6xl md:text-8xl lg:text-9xl text-riven-text leading-[0.9] mb-6 hero-title" style="letter-spacing: -0.02em;">
+        FORJADO PARA<br/><span class="text-riven-red">EL COMBATE</span>
+      </h1>
+
+      <p class="font-body text-base md:text-lg text-riven-muted max-w-lg mx-auto mb-10 hero-desc" style="line-height: 1.7;">
+        Ropa de compresión de grado profesional diseñada por peleadores, para peleadores. Sin excusas.
+      </p>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 hero-cta">
+        <a href="#catalogo" class="btn-primary bg-riven-red text-white font-body font-semibold text-sm tracking-[0.12em] uppercase px-10 py-3.5 rounded inline-flex items-center gap-3">
+          Ver Catálogo
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+        </a>
+        <a href="#nosotros" class="btn-ghost border border-riven-subtle text-riven-text font-body font-medium text-sm tracking-[0.12em] uppercase px-10 py-3.5 rounded">
+          Nuestra Historia
+        </a>
+      </div>
+    </div>
+
+    <!-- Scroll indicator -->
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2" style="z-index: 10;">
+      <span class="label-sm text-riven-muted/50 text-[10px]">Scroll</span>
+      <div class="w-px h-8 bg-gradient-to-b from-riven-muted/30 to-transparent"></div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════ COLLECTION STATEMENT ═══════════ -->
+  <section id="coleccion" class="py-28 md:py-36 section-pad">
+    <div class="max-w-5xl mx-auto">
+      <div class="grid md:grid-cols-12 gap-12 md:gap-20 items-center">
+        <!-- Text -->
+        <div class="md:col-span-6">
+          <p class="reveal label-sm text-riven-red mb-5">Colección Feral — 2026</p>
+          <h2 class="reveal font-display text-4xl md:text-5xl lg:text-6xl text-riven-text leading-[0.95] mb-8" style="letter-spacing: -0.03em;">
+            MARCAS DE<br/>GARRAS QUE<br/><span class="text-riven-red">CUENTAN HISTORIAS</span>
+          </h2>
+          <p class="reveal font-body text-sm md:text-base text-riven-muted mb-8" style="line-height: 1.7;">
+            Cada diseño nació en el gimnasio. Telas de compresión de grado profesional, costuras reforzadas y cortes anatómicos que se mueven contigo en cada golpe, cada derribo, cada round.
+          </p>
+          <a href="#catalogo" class="reveal btn-ghost border border-riven-subtle text-riven-text font-body font-medium text-xs tracking-[0.15em] uppercase px-8 py-3 rounded inline-flex items-center gap-3">
+            Explorar prendas
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+          </a>
+        </div>
+        <!-- Image -->
+        <div class="md:col-span-6 reveal-scale">
+          <div class="img-overlay rounded overflow-hidden" style="box-shadow: 0 24px 64px rgba(0,0,0,0.5), 0 4px 16px rgba(196, 30, 30, 0.08);">
+            <img src="componentes_marca/riven prenda 2.jpg" alt="RIVEN Rashguard Garras" class="w-full aspect-[3/4] object-cover object-top" />
+            <div class="color-layer"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider-glow"></div>
+
+
+  <!-- ═══════════ FEATURES ROW ═══════════ -->
+  <section class="py-20 md:py-28 section-pad bg-riven-surface">
+    <div class="max-w-6xl mx-auto">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12">
+        <!-- Feature 1 -->
+        <div class="reveal text-center md:text-left">
+          <div class="w-10 h-10 rounded bg-riven-red/10 flex items-center justify-center mb-4 mx-auto md:mx-0">
+            <svg class="w-5 h-5 text-riven-red" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
+            </svg>
+          </div>
+          <h3 class="font-display text-lg text-riven-text tracking-wide mb-2">DURABILIDAD</h3>
+          <p class="font-body text-xs text-riven-muted" style="line-height: 1.7;">Costuras reforzadas que resisten el entrenamiento más intenso.</p>
+        </div>
+        <!-- Feature 2 -->
+        <div class="reveal text-center md:text-left">
+          <div class="w-10 h-10 rounded bg-riven-red/10 flex items-center justify-center mb-4 mx-auto md:mx-0">
+            <svg class="w-5 h-5 text-riven-red" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/>
+            </svg>
+          </div>
+          <h3 class="font-display text-lg text-riven-text tracking-wide mb-2">RENDIMIENTO</h3>
+          <p class="font-body text-xs text-riven-muted" style="line-height: 1.7;">Compresión de grado profesional para máximo desempeño.</p>
+        </div>
+        <!-- Feature 3 -->
+        <div class="reveal text-center md:text-left">
+          <div class="w-10 h-10 rounded bg-riven-red/10 flex items-center justify-center mb-4 mx-auto md:mx-0">
+            <svg class="w-5 h-5 text-riven-red" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 18a3.75 3.75 0 00.495-7.467 5.99 5.99 0 00-1.925 3.546 5.974 5.974 0 01-2.133-1A3.75 3.75 0 0012 18z"/>
+            </svg>
+          </div>
+          <h3 class="font-display text-lg text-riven-text tracking-wide mb-2">TRANSPIRABLE</h3>
+          <p class="font-body text-xs text-riven-muted" style="line-height: 1.7;">Tecnología de ventilación que mantiene el cuerpo fresco.</p>
+        </div>
+        <!-- Feature 4 -->
+        <div class="reveal text-center md:text-left">
+          <div class="w-10 h-10 rounded bg-riven-red/10 flex items-center justify-center mb-4 mx-auto md:mx-0">
+            <svg class="w-5 h-5 text-riven-red" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/>
+            </svg>
+          </div>
+          <h3 class="font-display text-lg text-riven-text tracking-wide mb-2">PASIÓN</h3>
+          <p class="font-body text-xs text-riven-muted" style="line-height: 1.7;">Hecho por peleadores que entienden lo que necesitas.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider-glow"></div>
+
+
+  <!-- ═══════════ MANIFESTO ═══════════ -->
+  <section class="py-28 md:py-40 section-pad">
+    <div class="max-w-3xl mx-auto text-center">
+      <p class="reveal label-sm text-riven-red mb-6 tracking-[0.25em]">Manifiesto</p>
+      <h2 class="reveal font-display text-5xl md:text-6xl lg:text-7xl text-riven-text leading-[0.95] mb-8" style="letter-spacing: -0.03em;">
+        NO HACEMOS ROPA<br/>PARA <span class="text-riven-red">ESPECTADORES</span>
+      </h2>
+      <p class="reveal font-body text-base md:text-lg text-riven-muted max-w-xl mx-auto mb-12" style="line-height: 1.7;">
+        Nuestras prendas son armaduras modernas. Diseñadas para absorber impacto, permitir movimiento libre y proyectar la ferocidad que llevas dentro.
+      </p>
+      <!-- Stats -->
+      <div class="reveal flex justify-center gap-12 md:gap-20">
+        <div class="text-center">
+          <span class="font-display text-4xl md:text-5xl text-riven-red">100%</span>
+          <p class="label-sm mt-2">Rendimiento</p>
+        </div>
+        <div class="text-center">
+          <span class="font-display text-4xl md:text-5xl text-riven-red">4x</span>
+          <p class="label-sm mt-2">Durabilidad</p>
+        </div>
+        <div class="text-center">
+          <span class="font-display text-4xl md:text-5xl text-riven-red">0</span>
+          <p class="label-sm mt-2">Excusas</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ TESTIMONIALS ═══════════ -->
+  <section class="py-20 md:py-28 section-pad bg-riven-surface overflow-hidden">
+    <div class="max-w-6xl mx-auto">
+      <!-- Header -->
+      <div class="reveal text-center mb-12">
+        <span class="discipline-badge inline-block font-body text-[11px] font-medium tracking-[0.15em] uppercase px-4 py-1.5 rounded mb-5">Testimonios</span>
+        <h2 class="font-display text-4xl md:text-5xl lg:text-6xl text-riven-text leading-[0.95] mb-5" style="letter-spacing: -0.03em;">
+          PELEADORES QUE<br/><span class="text-riven-red">CONFÍAN EN RIVEN</span>
+        </h2>
+        <p class="font-body text-sm md:text-base text-riven-muted max-w-md mx-auto" style="line-height: 1.7;">
+          Lo que dicen los que se enfrentan al combate con nuestro equipamiento.
+        </p>
+      </div>
+
+      <!-- Columns container -->
+      <div class="flex justify-center gap-5 overflow-hidden" style="max-height: 700px; -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);">
+
+        <!-- Column 1 -->
+        <div class="w-full max-w-[320px] overflow-hidden">
+          <div class="testimonial-col flex flex-col gap-5 pb-5" style="--scroll-duration: 25s;">
+
+            <!-- Testimonial 1 -->
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">Muay Thai</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"El rashguard Garras aguanta todo — clinch, rodillazos, codazos. Después de 6 meses de entrenamiento diario, las costuras siguen intactas. Ninguna otra marca me ha dado eso."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="Carlos Mendoza" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Carlos Mendoza</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Peleador Muay Thai — 8 años</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Testimonial 2 -->
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">BJJ</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"En jiu-jitsu necesitas ropa que no se estire ni se rompa con los agarres. RIVEN resiste todo el rolling sin perder forma. Ya no uso otra marca para entrenar."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/women/44.jpg" alt="Valentina Ríos" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Valentina Ríos</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Cinturón Morado BJJ</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Testimonial 3 -->
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">Boxeo</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"La compresión es perfecta — no aprieta de más pero sujeta bien los músculos. Para sesiones de sparring largas marca una diferencia real en cómo te sientes al final."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/men/45.jpg" alt="Diego Ramírez" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Diego Ramírez</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Boxeador Amateur — 5 años</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Duplicates for infinite loop -->
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">Muay Thai</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"El rashguard Garras aguanta todo — clinch, rodillazos, codazos. Después de 6 meses de entrenamiento diario, las costuras siguen intactas. Ninguna otra marca me ha dado eso."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="Carlos Mendoza" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Carlos Mendoza</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Peleador Muay Thai — 8 años</p>
+                </div>
+              </div>
+            </div>
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">BJJ</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"En jiu-jitsu necesitas ropa que no se estire ni se rompa con los agarres. RIVEN resiste todo el rolling sin perder forma. Ya no uso otra marca para entrenar."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/women/44.jpg" alt="Valentina Ríos" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Valentina Ríos</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Cinturón Morado BJJ</p>
+                </div>
+              </div>
+            </div>
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">Boxeo</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"La compresión es perfecta — no aprieta de más pero sujeta bien los músculos. Para sesiones de sparring largas marca una diferencia real en cómo te sientes al final."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/men/45.jpg" alt="Diego Ramírez" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Diego Ramírez</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Boxeador Amateur — 5 años</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 2 (hidden on mobile) -->
+        <div class="w-full max-w-[320px] overflow-hidden hidden md:block">
+          <div class="testimonial-col flex flex-col gap-5 pb-5" style="--scroll-duration: 30s;">
+
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">Kickboxing</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"Entreno 6 días a la semana y las prendas RIVEN son las únicas que aguantan mi ritmo. La tela transpira increíble y el corte no restringe las patadas altas."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/women/28.jpg" alt="Andrea Torres" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Andrea Torres</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Kickboxer Profesional</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">Lucha</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"Como luchador necesito compresión que soporte agarres constantes. El rashguard RIVEN no se deforma después de meses de práctica en el mat. Calidad real."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/men/55.jpg" alt="Mateo Herrera" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Mateo Herrera</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Luchador Grecorromano</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">MMA</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"Uso RIVEN para toda mi preparación de pelea. Del striking al grappling, las prendas se mueven conmigo sin importar la posición. Es como una segunda piel."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/men/22.jpg" alt="Sebastián Cruz" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Sebastián Cruz</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Peleador MMA — Récord 8-2</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Duplicates -->
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">Kickboxing</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"Entreno 6 días a la semana y las prendas RIVEN son las únicas que aguantan mi ritmo. La tela transpira increíble y el corte no restringe las patadas altas."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/women/28.jpg" alt="Andrea Torres" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Andrea Torres</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Kickboxer Profesional</p>
+                </div>
+              </div>
+            </div>
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">Lucha</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"Como luchador necesito compresión que soporte agarres constantes. El rashguard RIVEN no se deforma después de meses de práctica en el mat. Calidad real."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/men/55.jpg" alt="Mateo Herrera" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Mateo Herrera</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Luchador Grecorromano</p>
+                </div>
+              </div>
+            </div>
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">MMA</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"Uso RIVEN para toda mi preparación de pelea. Del striking al grappling, las prendas se mueven conmigo sin importar la posición. Es como una segunda piel."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/men/22.jpg" alt="Sebastián Cruz" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Sebastián Cruz</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Peleador MMA — Récord 8-2</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 3 (hidden on mobile + tablet) -->
+        <div class="w-full max-w-[320px] overflow-hidden hidden lg:block">
+          <div class="testimonial-col flex flex-col gap-5 pb-5" style="--scroll-duration: 22s;">
+
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">BJJ</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"Soy instructor y todos mis alumnos me preguntan qué marca uso. RIVEN ya es la marca oficial de nuestra academia. La calidad habla por sí sola."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/men/67.jpg" alt="Roberto Vega" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Roberto Vega</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Instructor BJJ — Cinturón Negro</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">Boxeo</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"Después de probar muchas marcas, RIVEN es la que mejor absorbe el sudor y mantiene el cuerpo fresco durante rounds intensos. Los shorts tienen el corte perfecto para moverse."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/women/63.jpg" alt="Camila Ortiz" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Camila Ortiz</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Boxeadora — Campeona Regional</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">Muay Thai</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"Las garras del diseño representan exactamente lo que sentimos en el ring. RIVEN entiende al peleador porque fue creado por peleadores. No es solo ropa, es actitud."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/men/75.jpg" alt="Andrés Molina" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Andrés Molina</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Entrenador Muay Thai — 12 años</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Duplicates -->
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">BJJ</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"Soy instructor y todos mis alumnos me preguntan qué marca uso. RIVEN ya es la marca oficial de nuestra academia. La calidad habla por sí sola."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/men/67.jpg" alt="Roberto Vega" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Roberto Vega</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Instructor BJJ — Cinturón Negro</p>
+                </div>
+              </div>
+            </div>
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">Boxeo</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"Después de probar muchas marcas, RIVEN es la que mejor absorbe el sudor y mantiene el cuerpo fresco durante rounds intensos. Los shorts tienen el corte perfecto para moverse."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/women/63.jpg" alt="Camila Ortiz" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Camila Ortiz</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Boxeadora — Campeona Regional</p>
+                </div>
+              </div>
+            </div>
+            <div class="testimonial-card rounded-xl p-6">
+              <span class="discipline-badge inline-block font-body text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded mb-3">Muay Thai</span>
+              <p class="font-body text-sm text-riven-text/90 mb-5" style="line-height: 1.7;">"Las garras del diseño representan exactamente lo que sentimos en el ring. RIVEN entiende al peleador porque fue creado por peleadores. No es solo ropa, es actitud."</p>
+              <div class="flex items-center gap-3">
+                <img src="https://randomuser.me/api/portraits/men/75.jpg" alt="Andrés Molina" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <p class="font-body text-sm font-medium text-riven-text leading-tight">Andrés Molina</p>
+                  <p class="font-body text-xs text-riven-muted leading-tight">Entrenador Muay Thai — 12 años</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <div class="divider-glow"></div>
+
+
+  <!-- ═══════════ CATALOG ═══════════ -->
+  <section id="catalogo" class="py-20 md:py-28 bg-riven-surface">
+    <div class="section-pad mb-12">
+      <div class="flex items-end justify-between">
+        <div class="reveal">
+          <p class="label-sm text-riven-red mb-2">Catálogo</p>
+          <h2 class="font-display text-3xl md:text-4xl text-riven-text tracking-tight" style="letter-spacing: -0.02em;">TODAS LAS PRENDAS</h2>
+        </div>
+        <p class="reveal label-sm hidden md:block">12 productos</p>
+      </div>
+    </div>
+
+    <div class="section-pad">
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+
+        <!-- Product 1 — Featured -->
+        <a href="#" class="product-card group block relative" tabindex="0">
+          <div class="overflow-hidden rounded bg-riven-float relative">
+            <span class="badge-new absolute top-3 left-3 z-10 font-body text-[10px] font-semibold tracking-wider uppercase text-white px-2.5 py-1 rounded">Nuevo</span>
+            <img src="componentes_marca/riven prenda 2.jpg" alt="Rashguard Garras" class="product-img w-full aspect-[3/4] object-cover object-top transition-transform duration-500" />
+          </div>
+          <div class="pt-3 pb-1">
+            <p class="font-body text-sm text-riven-text group-hover:text-riven-redLight transition-colors duration-300">Rashguard Garras</p>
+            <p class="font-body text-sm text-riven-muted">$49.99</p>
+          </div>
+        </a>
+
+        <!-- Product 2 -->
+        <a href="#" class="product-card group block relative" tabindex="0">
+          <div class="overflow-hidden rounded bg-riven-float">
+            <img src="https://placehold.co/600x800/1a1a1a/3a3a3a?text=+" alt="Shorts Depredador" class="product-img w-full aspect-[3/4] object-cover transition-transform duration-500" />
+          </div>
+          <div class="pt-3 pb-1">
+            <p class="font-body text-sm text-riven-text group-hover:text-riven-redLight transition-colors duration-300">Shorts Depredador</p>
+            <p class="font-body text-sm text-riven-muted">$39.99</p>
+          </div>
+        </a>
+
+        <!-- Product 3 -->
+        <a href="#" class="product-card group block relative" tabindex="0">
+          <div class="overflow-hidden rounded bg-riven-float">
+            <img src="https://placehold.co/600x800/1a1a1a/3a3a3a?text=+" alt="Hoodie Feral" class="product-img w-full aspect-[3/4] object-cover transition-transform duration-500" />
+          </div>
+          <div class="pt-3 pb-1">
+            <p class="font-body text-sm text-riven-text group-hover:text-riven-redLight transition-colors duration-300">Hoodie Feral</p>
+            <p class="font-body text-sm text-riven-muted">$64.99</p>
+          </div>
+        </a>
+
+        <!-- Product 4 -->
+        <a href="#" class="product-card group block relative" tabindex="0">
+          <div class="overflow-hidden rounded bg-riven-float">
+            <span class="badge-new absolute top-3 left-3 z-10 font-body text-[10px] font-semibold tracking-wider uppercase text-white px-2.5 py-1 rounded">Nuevo</span>
+            <img src="https://placehold.co/600x800/1a1a1a/3a3a3a?text=+" alt="Rashguard Manga Larga" class="product-img w-full aspect-[3/4] object-cover transition-transform duration-500" />
+          </div>
+          <div class="pt-3 pb-1">
+            <p class="font-body text-sm text-riven-text group-hover:text-riven-redLight transition-colors duration-300">Rashguard Manga Larga</p>
+            <p class="font-body text-sm text-riven-muted">$54.99</p>
+          </div>
+        </a>
+
+        <!-- Product 5 -->
+        <a href="#" class="product-card group block relative" tabindex="0">
+          <div class="overflow-hidden rounded bg-riven-float">
+            <img src="componentes_marca/riven prenda 2.jpg" alt="Rashguard Garras Rojo" class="product-img w-full aspect-[3/4] object-cover object-center transition-transform duration-500" style="filter: brightness(0.9) contrast(1.05);" />
+          </div>
+          <div class="pt-3 pb-1">
+            <p class="font-body text-sm text-riven-text group-hover:text-riven-redLight transition-colors duration-300">Rashguard Garras Rojo</p>
+            <p class="font-body text-sm text-riven-muted">$49.99</p>
+          </div>
+        </a>
+
+        <!-- Product 6 -->
+        <a href="#" class="product-card group block relative" tabindex="0">
+          <div class="overflow-hidden rounded bg-riven-float">
+            <img src="https://placehold.co/600x800/1a1a1a/3a3a3a?text=+" alt="Tank Combate" class="product-img w-full aspect-[3/4] object-cover transition-transform duration-500" />
+          </div>
+          <div class="pt-3 pb-1">
+            <p class="font-body text-sm text-riven-text group-hover:text-riven-redLight transition-colors duration-300">Tank Combate</p>
+            <p class="font-body text-sm text-riven-muted">$34.99</p>
+          </div>
+        </a>
+
+        <!-- Product 7 -->
+        <a href="#" class="product-card group block relative" tabindex="0">
+          <div class="overflow-hidden rounded bg-riven-float">
+            <img src="https://placehold.co/600x800/1a1a1a/3a3a3a?text=+" alt="Jogger Nocturno" class="product-img w-full aspect-[3/4] object-cover transition-transform duration-500" />
+          </div>
+          <div class="pt-3 pb-1">
+            <p class="font-body text-sm text-riven-text group-hover:text-riven-redLight transition-colors duration-300">Jogger Nocturno</p>
+            <p class="font-body text-sm text-riven-muted">$59.99</p>
+          </div>
+        </a>
+
+        <!-- Product 8 -->
+        <a href="#" class="product-card group block relative" tabindex="0">
+          <div class="overflow-hidden rounded bg-riven-float">
+            <img src="https://placehold.co/600x800/1a1a1a/3a3a3a?text=+" alt="Compresión Full" class="product-img w-full aspect-[3/4] object-cover transition-transform duration-500" />
+          </div>
+          <div class="pt-3 pb-1">
+            <p class="font-body text-sm text-riven-text group-hover:text-riven-redLight transition-colors duration-300">Compresión Full</p>
+            <p class="font-body text-sm text-riven-muted">$69.99</p>
+          </div>
+        </a>
+
+        <!-- Product 9 -->
+        <a href="#" class="product-card group block relative" tabindex="0">
+          <div class="overflow-hidden rounded bg-riven-float">
+            <img src="https://placehold.co/600x800/1a1a1a/3a3a3a?text=+" alt="Shorts MMA Pro" class="product-img w-full aspect-[3/4] object-cover transition-transform duration-500" />
+          </div>
+          <div class="pt-3 pb-1">
+            <p class="font-body text-sm text-riven-text group-hover:text-riven-redLight transition-colors duration-300">Shorts MMA Pro</p>
+            <p class="font-body text-sm text-riven-muted">$44.99</p>
+          </div>
+        </a>
+
+        <!-- Product 10 -->
+        <a href="#" class="product-card group block relative" tabindex="0">
+          <div class="overflow-hidden rounded bg-riven-float">
+            <img src="componentes_marca/riven prenda 2.jpg" alt="Rashguard Garras Blanco" class="product-img w-full aspect-[3/4] object-cover object-bottom transition-transform duration-500" style="filter: brightness(0.85) contrast(1.1);" />
+          </div>
+          <div class="pt-3 pb-1">
+            <p class="font-body text-sm text-riven-text group-hover:text-riven-redLight transition-colors duration-300">Rashguard Garras Blanco</p>
+            <p class="font-body text-sm text-riven-muted">$49.99</p>
+          </div>
+        </a>
+
+        <!-- Product 11 -->
+        <a href="#" class="product-card group block relative" tabindex="0">
+          <div class="overflow-hidden rounded bg-riven-float">
+            <img src="https://placehold.co/600x800/1a1a1a/3a3a3a?text=+" alt="Sudadera Entrenamiento" class="product-img w-full aspect-[3/4] object-cover transition-transform duration-500" />
+          </div>
+          <div class="pt-3 pb-1">
+            <p class="font-body text-sm text-riven-text group-hover:text-riven-redLight transition-colors duration-300">Sudadera Entrenamiento</p>
+            <p class="font-body text-sm text-riven-muted">$59.99</p>
+          </div>
+        </a>
+
+        <!-- Product 12 -->
+        <a href="#" class="product-card group block relative" tabindex="0">
+          <div class="overflow-hidden rounded bg-riven-float">
+            <img src="https://placehold.co/600x800/1a1a1a/3a3a3a?text=+" alt="Guantes Training" class="product-img w-full aspect-[3/4] object-cover transition-transform duration-500" />
+          </div>
+          <div class="pt-3 pb-1">
+            <p class="font-body text-sm text-riven-text group-hover:text-riven-redLight transition-colors duration-300">Guantes Training</p>
+            <p class="font-body text-sm text-riven-muted">$79.99</p>
+          </div>
+        </a>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════ ABOUT ═══════════ -->
+  <section id="nosotros" class="py-28 md:py-36">
+    <div class="divider-glow mb-28"></div>
+    <div class="section-pad">
+      <div class="max-w-6xl mx-auto grid md:grid-cols-12 gap-12 md:gap-20 items-center">
+        <!-- Images -->
+        <div class="md:col-span-6 grid grid-cols-2 gap-3">
+          <div class="reveal-scale img-overlay rounded overflow-hidden" style="box-shadow: 0 16px 48px rgba(0,0,0,0.4);">
+            <img src="componentes_marca/riven prenda 2.jpg" alt="RIVEN Fighter" class="w-full aspect-[3/4] object-cover object-top" />
+            <div class="color-layer"></div>
+          </div>
+          <div class="reveal-scale img-overlay rounded overflow-hidden mt-8" style="box-shadow: 0 16px 48px rgba(0,0,0,0.4);">
+            <img src="componentes_marca/riven prenda 2.jpg" alt="RIVEN Detail" class="w-full aspect-[3/4] object-cover object-center" style="filter: brightness(0.85) contrast(1.1);" />
+            <div class="color-layer"></div>
+          </div>
+        </div>
+        <!-- Text -->
+        <div class="md:col-span-6">
+          <p class="reveal label-sm text-riven-red mb-5">Sobre Riven</p>
+          <h2 class="reveal font-display text-4xl md:text-5xl lg:text-6xl text-riven-text leading-[0.95] mb-8" style="letter-spacing: -0.03em;">
+            NACIDOS DEL<br/><span class="text-riven-red">COMBATE</span>
+          </h2>
+          <p class="reveal font-body text-sm md:text-base text-riven-muted mb-6" style="line-height: 1.7;">
+            RIVEN nació en el gimnasio, no en una oficina. Cada diseño lleva las marcas de garras que representan la ferocidad del peleador que las viste.
+          </p>
+          <p class="reveal font-body text-sm md:text-base text-riven-muted mb-10" style="line-height: 1.7;">
+            Nuestras prendas están pensadas para soportar el entrenamiento más intenso: telas de compresión de grado profesional, costuras reforzadas y cortes anatómicos que se mueven contigo.
+          </p>
+          <a href="#catalogo" class="reveal btn-primary inline-flex items-center gap-3 bg-riven-red text-white font-body font-semibold text-xs tracking-[0.12em] uppercase px-8 py-3.5 rounded">
+            Comprar ahora
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════ FOOTER ═══════════ -->
+  <footer class="py-20 md:py-28 section-pad bg-riven-surface">
+    <div class="divider-subtle mb-16"></div>
+
+    <div class="max-w-6xl mx-auto grid md:grid-cols-12 gap-12 mb-20">
+      <!-- Brand -->
+      <div class="md:col-span-4">
+        <img src="componentes_marca/logoriven.png" alt="RIVEN" class="h-8 w-auto mb-6" />
+        <p class="font-body text-xs text-riven-muted" style="line-height: 1.7; max-width: 280px;">
+          Equipamiento de combate de élite. Diseñado para peleadores que no buscan excusas.
+        </p>
+      </div>
+
+      <div class="md:col-span-2">
+        <p class="label-sm text-riven-text mb-4">Tienda</p>
+        <div class="flex flex-col gap-3">
+          <a href="#" class="footer-link font-body text-xs text-riven-muted">Rashguards</a>
+          <a href="#" class="footer-link font-body text-xs text-riven-muted">Shorts</a>
+          <a href="#" class="footer-link font-body text-xs text-riven-muted">Hoodies</a>
+          <a href="#" class="footer-link font-body text-xs text-riven-muted">Accesorios</a>
+        </div>
+      </div>
+
+      <div class="md:col-span-2">
+        <p class="label-sm text-riven-text mb-4">Marca</p>
+        <div class="flex flex-col gap-3">
+          <a href="#" class="footer-link font-body text-xs text-riven-muted">Nosotros</a>
+          <a href="#" class="footer-link font-body text-xs text-riven-muted">Colecciones</a>
+          <a href="#" class="footer-link font-body text-xs text-riven-muted">Distribución</a>
+        </div>
+      </div>
+
+      <div class="md:col-span-2">
+        <p class="label-sm text-riven-text mb-4">Legal</p>
+        <div class="flex flex-col gap-3">
+          <a href="#" class="footer-link font-body text-xs text-riven-muted">Términos</a>
+          <a href="#" class="footer-link font-body text-xs text-riven-muted">Privacidad</a>
+          <a href="#" class="footer-link font-body text-xs text-riven-muted">Envíos</a>
+        </div>
+      </div>
+
+      <div class="md:col-span-2">
+        <p class="label-sm text-riven-text mb-4">Social</p>
+        <div class="flex flex-col gap-3">
+          <a href="#" class="footer-link font-body text-xs text-riven-muted">Instagram</a>
+          <a href="#" class="footer-link font-body text-xs text-riven-muted">TikTok</a>
+          <a href="#" class="footer-link font-body text-xs text-riven-muted">YouTube</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto">
+      <div class="divider-subtle mb-8"></div>
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+        <p class="font-body text-[10px] text-riven-muted tracking-wider uppercase">&copy; 2026 RIVEN. Todos los derechos reservados.</p>
+        <p class="font-display text-2xl md:text-3xl tracking-[0.08em] text-riven-text/10">RIVEN</p>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- ═══════════ SCRIPTS ═══════════ -->
+  <script>
+    // ═══ Mobile menu ═══
+    const menuToggle = document.getElementById('menuToggle');
+    const menuClose = document.getElementById('menuClose');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const menuOverlay = document.getElementById('menuOverlay');
+
+    function openMenu() {
+      mobileMenu.classList.add('open');
+      menuOverlay.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeMenu() {
+      mobileMenu.classList.remove('open');
+      menuOverlay.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+    menuToggle.addEventListener('click', openMenu);
+    menuClose.addEventListener('click', closeMenu);
+    menuOverlay.addEventListener('click', closeMenu);
+    document.querySelectorAll('.mobile-link').forEach(link => link.addEventListener('click', closeMenu));
+
+
+    // ═══ LIGHTNING WebGL SHADER ═══
+    (function initLightning() {
+      const canvas = document.getElementById('lightningCanvas');
+      if (!canvas) return;
+
+      const resizeCanvas = () => {
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
+      };
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      const gl = canvas.getContext('webgl');
+      if (!gl) return;
+
+      const VERT = `
+        attribute vec2 aPosition;
+        void main() { gl_Position = vec4(aPosition, 0.0, 1.0); }
+      `;
+
+      const FRAG = `
+        precision mediump float;
+        uniform vec2 iResolution;
+        uniform float iTime;
+
+        #define HUE 0.0
+        #define SPEED 1.4
+        #define INTENSITY 0.55
+        #define SIZE 2.0
+        #define OCTAVE_COUNT 10
+
+        vec3 hsv2rgb(vec3 c) {
+          vec3 rgb = clamp(abs(mod(c.x*6.0+vec3(0.0,4.0,2.0),6.0)-3.0)-1.0,0.0,1.0);
+          return c.z * mix(vec3(1.0), rgb, c.y);
+        }
+        float hash11(float p) {
+          p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p);
+        }
+        float hash12(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * .1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+        mat2 rotate2d(float theta) {
+          float c = cos(theta); float s = sin(theta);
+          return mat2(c, -s, s, c);
+        }
+        float noise(vec2 p) {
+          vec2 ip = floor(p); vec2 fp = fract(p);
+          float a = hash12(ip);
+          float b = hash12(ip + vec2(1.0, 0.0));
+          float c = hash12(ip + vec2(0.0, 1.0));
+          float d = hash12(ip + vec2(1.0, 1.0));
+          vec2 t = smoothstep(0.0, 1.0, fp);
+          return mix(mix(a, b, t.x), mix(c, d, t.x), t.y);
+        }
+        float fbm(vec2 p) {
+          float value = 0.0; float amplitude = 0.5;
+          for (int i = 0; i < OCTAVE_COUNT; ++i) {
+            value += amplitude * noise(p);
+            p *= rotate2d(0.45); p *= 2.0; amplitude *= 0.5;
+          }
+          return value;
+        }
+        void main() {
+          vec2 uv = gl_FragCoord.xy / iResolution.xy;
+          uv = 2.0 * uv - 1.0;
+          uv.x *= iResolution.x / iResolution.y;
+          uv += 2.0 * fbm(uv * SIZE + 0.8 * iTime * SPEED) - 1.0;
+          float dist = abs(uv.x);
+          vec3 baseColor = hsv2rgb(vec3(HUE / 360.0, 0.85, 0.9));
+          vec3 col = baseColor * pow(mix(0.0, 0.07, hash11(iTime * SPEED)) / dist, 1.0) * INTENSITY;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      function compileShader(src, type) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          console.error('Shader error:', gl.getShaderInfoLog(s));
+          gl.deleteShader(s);
+          return null;
+        }
+        return s;
+      }
+
+      const vs = compileShader(VERT, gl.VERTEX_SHADER);
+      const fs = compileShader(FRAG, gl.FRAGMENT_SHADER);
+      if (!vs || !fs) return;
+
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+      gl.useProgram(prog);
+
+      const verts = new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+
+      const aPos = gl.getAttribLocation(prog, 'aPosition');
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+      const uRes = gl.getUniformLocation(prog, 'iResolution');
+      const uTime = gl.getUniformLocation(prog, 'iTime');
+
+      const t0 = performance.now();
+      function render() {
+        resizeCanvas();
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+        gl.uniform1f(uTime, (performance.now() - t0) / 1000.0);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        requestAnimationFrame(render);
+      }
+      requestAnimationFrame(render);
+    })();
+
+
+    // ═══ GSAP ANIMATIONS ═══
+    gsap.registerPlugin(ScrollTrigger);
+
+    // Hero entrance
+    const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+    heroTl
+      .from('.hero-logo', { opacity: 0, scale: 0.8, duration: 0.8, delay: 0.3 })
+      .from('.hero-sub', { opacity: 0, y: 15, duration: 0.6 }, '-=0.3')
+      .from('.hero-title', { opacity: 0, y: 30, duration: 0.8 }, '-=0.3')
+      .from('.hero-desc', { opacity: 0, y: 20, duration: 0.6 }, '-=0.3')
+      .from('.hero-cta', { opacity: 0, y: 20, duration: 0.6 }, '-=0.2');
+
+    // Scroll reveals
+    document.querySelectorAll('.reveal').forEach(el => {
+      gsap.to(el, {
+        scrollTrigger: { trigger: el, start: 'top 88%', once: true },
+        opacity: 1, y: 0, duration: 0.8, ease: 'power3.out'
+      });
+    });
+
+    document.querySelectorAll('.reveal-scale').forEach(el => {
+      gsap.to(el, {
+        scrollTrigger: { trigger: el, start: 'top 88%', once: true },
+        opacity: 1, scale: 1, duration: 0.8, ease: 'power3.out'
+      });
+    });
+
+    // Stagger product cards
+    gsap.utils.toArray('.product-card').forEach((el, i) => {
+      gsap.fromTo(el,
+        { opacity: 0, y: 25 },
+        {
+          scrollTrigger: { trigger: el, start: 'top 92%', once: true },
+          opacity: 1, y: 0, duration: 0.5, delay: (i % 4) * 0.08, ease: 'power2.out'
+        }
+      );
+    });
+
+    // Navbar on scroll
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 60) {
+        navbar.style.background = 'rgba(10,10,10,0.95)';
+        navbar.style.borderBottom = '1px solid rgba(255,255,255,0.04)';
+      } else {
+        navbar.style.background = 'rgba(10,10,10,0.85)';
+        navbar.style.borderBottom = 'none';
+      }
+    });
+  </script>
+</body>
+</html>
